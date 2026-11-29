@@ -270,3 +270,10 @@ make without noticing:
 Python, FastAPI, pdfplumber, pytest. Postgres (Neon) for storage.
 Ruff and mypy for lint and types. GitHub Actions runs all of it on every
 push.
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE.md). You can read, run, change and
+share the code for any noncommercial purpose (personal use, study,
+research, a hobby project). Using it to make money, such as selling it or
+running it as a paid service, needs a separate license from the author.
