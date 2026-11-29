@@ -5,13 +5,11 @@ outside the reference range. It runs on your own machine: a rule-based
 parser reads the reports, and nothing is sent to an AI service.
 
 <p align="center">
-  <a href="docs/media/walkthrough.mp4"><img src="docs/media/walkthrough.webp" width="900" alt="Importing a lab report PDF, checking the rows it read, adding a note, the results grid and a trend chart, then checking a scanned report against the lines it was read from"></a>
+  <a href="docs/media/walkthrough.mp4"><img src="docs/media/walkthrough.webp" width="900" alt="The results grid with one column per lab visit, a test's trend chart, a new report PDF dropped in and saved, then a scanned 2011 report checked against its scan lines and added to the same grid"></a>
 </p>
 
-Importing a report, checking it before it is saved, then the results grid
-and one test's trend. After that, a scanned report from 2011, checked row
-by row against the lines it was read from. Recorded from the app running
-locally. Every result shown is made up.
+A one-minute walkthrough, recorded from the app running locally with
+made-up results.
 [Watch the full-quality video](docs/media/walkthrough.mp4).
 
 ## What it does
