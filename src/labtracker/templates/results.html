@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Results · labtracker{% endblock %}
+{% macro val(cell) -%}
+{%- if cell is none %}–{% else %}{% if cell.printed %}<span class="cv">{{ cell.value }}</span>{% else %}{{ cell.value }}{% endif %}{% if cell.flag %}<span class="fl">{{ cell.flag }}</span>{% endif %}{% endif -%}
+{%- endmacro %}
+{% block content %}
+    <h1 class="ttl">Results</h1>
+{% if demo %}
+    <div class="meta">Sample patient</div>
+{% endif %}
+{% set flagged = fs.latest_flagged() %}
+    <div class="latest">
+      <span class="h">Latest report, {{ fs.latest.collected_on|long_date }}</span>
+      <span class="muted">{{ flagged|length }} of {{ fs.latest_count() }} results outside range</span>
+{% if flagged %}
+      <span class="items">{% for r in flagged %}<a href="/tests/{{ r.key|urlencode }}">{{ r.name }} <span class="v">{{ r.cells[-1].value }}</span><span class="fl">{{ r.cells[-1].flag }}</span></a>{% endfor %}</span>
+{% endif %}
+    </div>
+
+    <form class="ctl" method="get" action="/">
+      <div class="seg" role="group" aria-label="Show">
+        <button type="submit" name="show" value="all"{% if show != "out" %} class="on" aria-pressed="true"{% endif %}>All results</button>
+        <button type="submit" name="show" value="out"{% if show == "out" %} class="on" aria-pressed="true"{% endif %}>Outside range now</button>
+      </div>
+      <select class="field" name="panel" aria-label="Panel" onchange="this.form.requestSubmit()">
+        <option value="">All panels</option>
+{% for p in fs.panel_names() %}
+        <option{% if p == panel %} selected{% endif %}>{{ p }}</option>
+{% endfor %}
+      </select>
+      <input class="field q" type="search" name="q" value="{{ q }}" placeholder="Find a test" aria-label="Find a test">
+      <span class="count">{{ fs.rows|length }} tests · {{ fs.columns|length }} report{{ "s" if fs.columns|length != 1 }}{% if fs.columns|length > 1 %}, {{ short_date(fs.columns[0].collected_on) }} to {{ short_date(fs.latest.collected_on) }}{% endif %}</span>
+    </form>
+
+{% if not panels %}
+    <p class="muted">No tests match.</p>
+{% else %}
+{% set last = fs.columns|length - 1 %}
+    <div class="fs-scroll">
+      <table class="fs">
+        <thead><tr>
+          <th class="c-test">Test</th><th class="c-range">Range</th>
+{% for c in fs.columns %}
+          <th{% if loop.last %} class="last"{% endif %}>{% if c.collected_on %}{{ c.collected_on.strftime("%b") }} {{ c.collected_on.day }}<span class="yr">{{ c.collected_on.year }}</span>{% else %}No date{% endif %}{% if c.scanned %}<span class="scan">scan</span>{% endif %}{% if c.by_hand %}<span class="scan">by hand</span>{% endif %}{% if c.note %}<a class="note" href="/reports/{{ c.report_id }}" title="{{ c.note }}">note</a>{% endif %}</th>
+{% endfor %}
+          <th class="c-trend">Trend</th>
+        </tr></thead>
+        <tbody>
+{% for p in panels %}
+          <tr class="panel"><th colspan="{{ fs.columns|length + 3 }}">{{ p.name }}{% if p.flagged_now %}<span>{{ p.flagged_now }} outside range now</span>{% endif %}</th></tr>
+{% for r in p.rows %}
+          <tr class="row">
+            <th class="c-test"><a class="tn plain" href="/tests/{{ r.key|urlencode }}">{{ r.name }}</a><span class="tu">{{ r.unit or "" }}</span></th>
+            <td class="c-range">{{ r.latest.ref_range or "" }}{% if r.range_changed_on %}<span class="chg">changed {{ short_date(r.range_changed_on) }}</span>{% endif %}</td>
+{% for cell in r.cells %}
+            <td class="v{% if loop.last %} last{% endif %}{% if cell is none %} na{% elif cell.flag %} out{% endif %}{% if r.text %} text{% endif %}" title="{{ cell_title(r, cell, fs.columns[loop.index0]) }}">{{ val(cell) }}</td>
+{% endfor %}
+            <td class="c-trend">{{ sparkline(r, fs.columns)|safe }}</td>
+          </tr>
+{% endfor %}
+{% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="fs-list">
+{% for p in panels %}
+      <div class="li-panel">{{ p.name }}{% if p.flagged_now %}<span>{{ p.flagged_now }} outside range now</span>{% endif %}</div>
+{% for r in p.rows %}{% set cell = r.latest %}
+      <a class="li plain" href="/tests/{{ r.key|urlencode }}">
+        <div><div class="tn">{{ r.name }}</div><div class="tu">{{ r.unit or "" }}{% if r.unit and cell.ref_range %} · {% endif %}{% if cell.ref_range %}range <span class="num">{{ cell.ref_range }}</span>{% endif %}</div></div>
+        <div class="val{% if cell.flag %} out{% endif %}">{{ val(cell) }}</div>
+        <div class="sub">{{ range_bar(r, cell)|safe }}{{ sparkline(r, fs.columns, 72, 20)|safe }}</div>
+        <div class="sub when">{% if r.latest_index != last %}{{ short_date(fs.columns[r.latest_index].collected_on) }}{% endif %}</div>
+      </a>
+{% endfor %}
+{% endfor %}
+    </div>
+{% endif %}
+{% endblock %}

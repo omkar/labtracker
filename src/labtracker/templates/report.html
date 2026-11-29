@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "_strip.html" import strip, result_strip %}
+{% block title %}{{ report.collected_on|long_date }} report · labtracker{% endblock %}
+{# The report is checked against the paper, so it shows each value as printed. #}
+{% macro val(cell) -%}
+{{ (cell.printed or cell).value }}{% if cell.flag %}<span class="fl">{{ cell.flag }}</span>{% endif %}
+{%- endmacro %}
+{% block content %}
+    <div class="crumb"><a href="/reports">← All reports</a></div>
+    <h1 class="ttl">{{ report.collected_on|long_date }} report</h1>
+    <div class="meta">Collected {{ report.collected_on|long_date }} · imported {{ report.imported_at.date()|long_date }}{% if report.page_count %} · {{ report.page_count }} page{{ "s" if report.page_count != 1 }}{% endif %}{% if report.scanned %} · scanned copy{% endif %}{% if report.by_hand %} · entered by hand{% endif %} · {{ report.result_count }} results, {{ report.flagged_count }} outside range</div>
+{% if report.note %}
+    <p class="draw-note">{{ report.note }}</p>
+{% endif %}
+{% if note_error %}
+    <div class="note-line warn" role="alert">{{ note_error }} Nothing was changed.</div>
+{% endif %}
+{% if not demo and report.collected_on %}
+    <details class="note-edit"{% if note_error %} open{% endif %}>
+      <summary>{{ "Change the note" if report.note else "Add a note" }}</summary>
+      <form method="post" action="/reports/{{ report.id }}/note">
+        <label for="note">What was going on around {{ report.collected_on|long_date }}? It shows wherever this date does.</label>
+        <div class="note-row">
+          <input class="field" id="note" name="note" type="text" maxlength="{{ note_max }}" value="{{ report.note or "" }}" autocomplete="off">
+          <button class="btn" type="submit">Save note</button>
+        </div>
+{% if report.note %}
+        <div class="muted small">Save it empty to remove it.</div>
+{% endif %}
+      </form>
+    </details>
+{% endif %}
+{% if date_strip %}
+    <div class="date-strip">{{ strip(date_strip, "The collection date as printed on the scan") }}</div>
+{% endif %}
+{% if left_out %}
+    <div class="note-line warn">{{ left_out|length }} row{{ "s" if left_out|length != 1 }} read from the scan {{ "were" if left_out|length != 1 else "was" }} not ticked as matching it, so {{ "they are" if left_out|length != 1 else "it is" }} left out: {{ left_out|join(", ") }}.</div>
+{% endif %}
+{% if skipped %}
+    <div class="note-line warn">{{ skipped|length }} table{{ "s" if skipped|length != 1 }} on this report could not be read and {{ "are" if skipped|length != 1 else "is" }} not included: {% for t in skipped %}{{ t.heading or "untitled" }} (page {{ t.page }}){{ ", " if not loop.last }}{% endfor %}.</div>
+{% endif %}
+{% if not_reported %}
+    <div class="note-line">No result given for {% for n in not_reported %}{{ n.test }} ("{{ n.text }}"){{ ", " if not loop.last }}{% endfor %}.</div>
+{% endif %}
+    <div class="pager">
+      {% if prev %}<a class="btn" href="/reports/{{ prev.report_id }}">← {{ prev.collected_on|long_date }}</a>{% else %}<span class="btn" aria-disabled="true">← Earlier report</span>{% endif %}
+      {% if next %}<a class="btn" href="/reports/{{ next.report_id }}">{{ next.collected_on|long_date }} →</a>{% else %}<span class="btn" aria-disabled="true">Next report →</span>{% endif %}
+    </div>
+
+    <div class="tbl-wrap mob-hide" style="margin-top:16px">
+      <table class="tbl">
+        <thead><tr><th>Test</th><th class="n">Result</th><th>Where it sits</th><th>Range</th><th>Flag</th><th class="n">{% if prev %}Since {{ prev.collected_on.strftime("%b") if prev.collected_on else "last" }}{% else %}Change{% endif %}</th></tr></thead>
+        <tbody>
+{% for panel, items in groups %}
+          <tr class="grp"><th colspan="6">{{ panel }}</th></tr>
+{% for row, c, r in items %}
+          <tr>
+            <td><a class="plain" href="/tests/{{ row.key|urlencode }}">{{ row.name }}</a> <span class="muted small">{{ (c.printed or c).unit or "" }}</span>{{ result_strip(r) }}</td>
+            <td class="n{% if c.flag %} out{% endif %}">{{ val(c) }}</td>
+            <td>{{ range_bar(row, c, 110, 12)|safe }}</td>
+            <td class="num small">{{ (c.printed or c).ref_range or "" }}</td>
+            <td>{% if c.flag %}<span class="flag-word">{{ flag_word(c.flag) }}</span>{% else %}<span class="muted">In range</span>{% endif %}</td>
+            <td class="n muted">{{ change(row, col) or "" }}</td>
+          </tr>
+{% endfor %}
+{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="rows-m">
+{% for panel, items in groups %}
+      <div class="li-panel">{{ panel }}</div>
+{% for row, c, r in items %}
+      <a class="rm plain" href="/tests/{{ row.key|urlencode }}">
+        <div>{{ row.name }}</div>
+        <div class="num{% if c.flag %} out{% endif %}">{{ val(c) }}</div>
+        <div class="s">{{ range_bar(row, c, 90, 12)|safe }}{% set rng = (c.printed or c).ref_range %}{% if rng %}<span class="num">{{ rng }}</span>{% endif %}{% set d = change(row, col) %}{% if d %}<span class="num">{{ d }}</span>{% endif %}</div>
+{% if r.strip_id %}        <div class="st">{{ result_strip(r) }}</div>
+{% endif %}      </a>
+{% endfor %}
+{% endfor %}
+    </div>
+{% endblock %}

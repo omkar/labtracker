@@ -1,0 +1,13 @@
+{# Tables the parser saw but did not read, and tests printed with no result. #}
+{% for t in skipped %}
+    <div class="note-line warn skipped">
+      <span class="pill warn">Table not read</span>
+      <span>Page {{ t.page }} has a table the parser could not read{% if t.heading %} ({{ t.heading }}){% endif %}. It is not included.</span>
+      <span class="muted small">Columns: {{ t.header }}</span>
+    </div>
+{% endfor %}
+{% if not_reported %}
+    <div class="note-line">
+      <span>No result given for {% for n in not_reported %}{{ n.test }} ("{{ n.text }}"){{ ", " if not loop.last }}{% endfor %}. {{ "These are" if not_reported|length != 1 else "It is" }} kept as a note, not as a value.</span>
+    </div>
+{% endif %}

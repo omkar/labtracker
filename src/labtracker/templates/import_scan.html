@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Check this scan · labtracker{% endblock %}
+{# A scanned report: each row is checked against the line printed on the scan, one tick per row. #}
+{% from "_strip.html" import strip, result_strip %}
+{% block content %}
+    <h1 class="ttl">Check this report before saving</h1>
+    <div class="meta">Collected {{ report.collected_on|long_date }}{% if report.page_count %} · {{ report.page_count }} page{{ "s" if report.page_count != 1 }}{% endif %} · scanned copy</div>
+
+    <div class="note-line{% if look_count or nothing_ticked or date_unticked or unreadable %} warn{% endif %}">
+      <b>This PDF is a picture of a page, so it was read with OCR. {{ rows|length }} result{{ "s" if rows|length != 1 }} read, {{ look_count }} may be misread.</b>
+      <span>Each row shows the printed line next to what was read. Fix the row if they differ, then tick it. Only ticked rows are saved.</span>
+{% if nothing_ticked %}
+      <span><b>Nothing was saved:</b> no row was ticked. Tick the rows that match the scan, or discard this import.</span>
+{% elif date_unticked %}
+      <span><b>Nothing was saved:</b> tick the collection date once it matches the scan.</span>
+{% elif unreadable %}
+      <span><b>Nothing was saved:</b> {{ unreadable }} was not read as a number. Type it as printed, or untick it.</span>
+{% endif %}
+    </div>
+{% include "_import_notes.html" %}
+
+    <form method="post" action="/import/{{ report.id }}/save" id="save-form" class="scan-check" data-words="{{ text_results }}">
+      <div class="tbl-wrap">
+        <table class="tbl scan">
+          <thead><tr><th>Printed on the page</th><th>Read as</th><th class="n">Value</th><th>Range</th><th>Check</th><th class="c">Matches</th></tr></thead>
+          <tbody>
+            <tr class="date">
+              <td class="st">{{ strip(date_strip, "The collection date as printed on the scan") }}</td>
+              <td class="nm">Collection date</td>
+              <td class="n val"><input class="field d" type="date" name="collected" value="{{ report.collected_on.isoformat() if report.collected_on else "" }}" aria-label="Collection date"></td>
+              <td class="rg"></td>
+              <td class="why"><span class="muted">{% if report.collected_on %}Places this report in time, so it is checked like a value.{% else %}No date was read. Type it from the scan.{% endif %}</span></td>
+              <td class="c tk"><input type="checkbox" class="tick date-tick" name="confirm_date" value="1" aria-label="Collection date matches the scan"></td>
+            </tr>
+{% for row in rows %}{% set r = row.result %}
+            <tr{% if r.ocr_check %} class="look"{% endif %}>
+              <td class="st">{{ result_strip(r) }}</td>
+              <td class="nm">{{ r.test }}{% if r.unit %} <span class="muted small">{{ r.unit }}</span>{% endif %}</td>
+              <td class="n val"><input class="field v{% if not row.readable %} bad{% endif %}" type="text" name="value_{{ r.id }}" value="{{ r.value }}" size="7" data-tick="tick-{{ r.id }}" aria-label="{{ r.test }} value"><span class="fl">{{ row.flag or "" }}</span></td>
+              <td class="rg"><input class="field r" type="text" name="range_{{ r.id }}" value="{{ r.ref_range or "" }}" size="14" aria-label="{{ r.test }} range"></td>
+              <td class="why">{% if r.ocr_check %}<span class="pill look">May be misread</span> <span>{{ r.ocr_check[:1]|upper }}{{ r.ocr_check[1:] }}.</span>{% elif not row.readable %}<span class="pill look">No value read</span> <span>Type it from the scan.</span>{% else %}<span class="muted">Read from a scan</span>{% endif %}{% for i in row.other_issues %} <span class="pill warn" title="{{ i.detail }}">{{ i.label }}</span>{% endfor %}</td>
+              <td class="c tk"><input type="checkbox" class="tick" id="tick-{{ r.id }}" name="confirm" value="{{ r.id }}"{% if not row.readable %} disabled{% endif %} aria-label="{{ r.test }} matches the scan"></td>
+            </tr>
+{% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="actions">
+        <button class="btn p save" type="submit">Save checked rows</button>
+        <button class="btn" type="submit" formaction="/import/{{ report.id }}/discard">Discard</button>
+        <span class="muted tally" aria-live="polite">Only ticked rows are saved. Rows left unticked are left out.</span>
+      </div>
+    </form>
+    <script src="/static/scan_check.js" defer></script>
+{% endblock %}

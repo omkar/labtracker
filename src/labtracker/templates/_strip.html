@@ -1,0 +1,7 @@
+{# A strip: the picture of a line printed on a scan, at half its pixel size so it is sharp on a dense screen. #}
+{% macro strip(ref, alt) -%}
+{% if ref and ref.id %}<img class="strip" src="/strips/{{ ref.id }}.png" width="{{ ref.width // 2 }}" height="{{ ref.height // 2 }}" alt="{{ alt }}">{% endif %}
+{%- endmacro %}
+{% macro result_strip(r) -%}
+{{ strip({"id": r.strip_id, "width": r.strip_width, "height": r.strip_height}, r.test ~ " as printed on the scan") }}
+{%- endmacro %}

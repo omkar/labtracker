@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Reports · labtracker{% endblock %}
+{% block content %}
+    <h1 class="ttl">Reports</h1>
+    <div class="meta">{{ reports|length }} saved</div>
+    <div class="tbl-wrap" style="margin-top:16px">
+      <table class="tbl">
+        <thead><tr><th>Collected</th><th class="n">Results</th><th class="n">Outside range</th><th class="n">Pages</th></tr></thead>
+        <tbody>
+{% for r in reports %}
+          <tr>
+            <td class="num"><a href="/reports/{{ r.id }}">{{ r.collected_on|long_date }}</a>{% if r.scanned %}<span class="aside">scanned copy</span>{% endif %}{% if r.by_hand %}<span class="aside">entered by hand</span>{% endif %}{% if r.note %}<span class="aside note">{{ r.note }}</span>{% endif %}</td>
+            <td class="n">{{ r.result_count }}{% if r.left_out %}<span class="aside">({{ r.left_out }} left out)</span>{% endif %}</td>
+            <td class="n{% if r.flagged_count %} flagged{% endif %}">{{ r.flagged_count }}</td>
+            <td class="n">{{ r.page_count or "" }}</td>
+          </tr>
+{% endfor %}
+        </tbody>
+      </table>
+    </div>
+{% endblock %}

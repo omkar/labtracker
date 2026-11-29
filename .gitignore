@@ -1,0 +1,21 @@
+# Real lab reports and anything derived from them. Never commit these.
+private/
+
+# Only the made-up fixture PDFs are allowed in the repo.
+*.pdf
+!tests/fixtures/*.pdf
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+build/
+dist/
+
+# Local config
+.env
+.env.*

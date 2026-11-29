@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{% if upload_only %}Import a report{% else %}labtracker{% endif %}{% endblock %}
+{% block main_class %} narrow{% endblock %}
+{% block content %}
+{% if upload_only %}
+    <h1 class="ttl">Import a report</h1>
+    <p class="muted lede">The rule-based parser reads it on this server. Nothing is sent to an AI service.</p>
+{% else %}
+    <h1 class="ttl">No reports yet</h1>
+    <p class="muted lede">Import a Quest or Boston Heart PDF, a health record export, or a results file, to start. The rule-based parser reads it on this server. Nothing is sent to an AI service.</p>
+{% endif %}
+{% if demo %}
+    <p class="small muted">The sample data has not been loaded.</p>
+{% else %}
+{% if error %}
+    <div class="note-line warn" role="alert">{{ error }}</div>
+{% endif %}
+    <form class="drop" method="post" action="/import" enctype="multipart/form-data" data-drop>
+      <p>Drop a PDF, a health record export or a results file here</p>
+      <label class="btn p">
+        Choose a file
+        <input class="visually-hidden" type="file" name="file" accept="application/pdf,.pdf,.zip,.xml,.csv,text/csv" required>
+      </label>
+      <noscript><p class="small" style="margin-top:12px"><button class="btn" type="submit">Upload</button></p></noscript>
+    </form>
+    <p class="small muted">It reads each test name, value, unit, reference range and lab flag, plus the collection date. You check the rows before anything is saved.</p>
+    <p class="small muted">A health record export is the zip a patient portal such as Kaiser Permanente's MyChart gives for "Download health summary". Upload it as it came. Only its lab results are read, and each visit day is checked on its own. Results already imported are skipped.</p>
+    <p class="small muted">A results file is for a draw with no report to read: a .csv file, one result per line, under a first line naming its columns, <code>date,test,value,unit,range,flag,panel</code>. Only date, test and value are needed. Each date is checked on its own and marked as entered by hand, and nothing is filled in that the file doesn't say.</p>
+    <script>
+      (function () {
+        var form = document.querySelector("[data-drop]");
+        var input = form.querySelector("input[type=file]");
+        input.addEventListener("change", function () { if (input.files.length) form.submit(); });
+        ["dragenter", "dragover"].forEach(function (t) {
+          form.addEventListener(t, function (e) { e.preventDefault(); form.classList.add("over"); });
+        });
+        ["dragleave", "drop"].forEach(function (t) {
+          form.addEventListener(t, function () { form.classList.remove("over"); });
+        });
+        form.addEventListener("drop", function (e) {
+          e.preventDefault();
+          if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; form.submit(); }
+        });
+      })();
+    </script>
+{% endif %}
+{% endblock %}

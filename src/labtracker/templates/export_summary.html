@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% set what = "Results file" if by_hand else "Health record export" %}
+{% block title %}{{ what }} · labtracker{% endblock %}
+{% block main_class %} narrow{% endblock %}
+{% block content %}
+{% set waiting = outcome.new + outcome.waiting %}
+    <h1 class="ttl">{{ what }}</h1>
+    <p class="muted lede">{{ "Results" if by_hand else "Lab results" }} on {{ outcome.days }} day{{ "s" if outcome.days != 1 }}: {{ outcome.new|length }} new{% if outcome.waiting %}, {{ outcome.waiting|length }} already waiting for review{% endif %}{% if outcome.saved %}, {{ outcome.saved }} already saved{% endif %}.</p>
+{% if waiting %}
+{% if by_hand %}
+    <p class="small muted">Check each draw before it is saved. A value is flagged only by the range or the lab's flag written beside it in the file, so a line with neither is never flagged.</p>
+{% else %}
+    <p class="small muted">Check each visit before it is saved. Kaiser and other portals send no High or Low flags, so the flags shown are worked out from the range printed beside each value.</p>
+{% endif %}
+    <div class="tbl-wrap" style="margin-top:16px">
+      <table class="tbl">
+        <thead><tr><th>Collected</th><th class="n">Results</th><th class="n">Outside range</th><th></th></tr></thead>
+        <tbody>
+{% for id in waiting %}{% set r = pending.get(id) %}{% if r %}
+          <tr>
+            <td class="num">{{ r.collected_on|long_date }}</td>
+            <td class="n">{{ r.result_count }}</td>
+            <td class="n{% if r.flagged_count %} flagged{% endif %}">{{ r.flagged_count }}</td>
+            <td><a href="/import/{{ r.id }}">Check</a></td>
+          </tr>
+{% endif %}{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="actions">
+      <a class="btn p" href="/import/{{ (pending.values()|list)[0].id }}">Start checking</a>
+    </div>
+{% else %}
+    <p>Nothing new: every result in this {{ "file" if by_hand else "export" }} is already saved.</p>
+    <div class="actions"><a class="btn" href="/reports">See reports</a></div>
+{% endif %}
+{% endblock %}

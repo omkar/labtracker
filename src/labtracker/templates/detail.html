@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ row.name }} · labtracker{% endblock %}
+{% macro val(cell) -%}
+{% if cell.printed %}<span class="cv">{{ cell.value }}</span>{% else %}{{ cell.value }}{% endif %}{% if cell.flag %}<span class="fl">{{ cell.flag }}</span>{% endif %}
+{%- endmacro %}
+{% macro when(i) -%}{{ fs.columns[i].collected_on|long_date }}{%- endmacro %}
+{% block content %}
+{% set li = row.latest_index %}{% set cell = row.latest %}{% set prev = previous_index(row, li) %}
+    <div class="crumb"><a href="/">← Results</a></div>
+    <h1 class="ttl">{{ row.name }}</h1>
+    <div class="meta">{{ row.panel or "Other tests" }}{% if row.loinc %} · LOINC <span class="num">{{ row.loinc }}</span>{% endif %}{% if row.unit %} · {{ row.unit }}{% endif %}{% set converted = row.cells|select|selectattr("printed")|map(attribute="printed.unit")|unique|list %}{% if converted %} · readings printed in {{ converted|join(" or ") }} are shown in {{ row.unit }}{% endif %}</div>
+
+    <div class="hero">
+      <span class="big{% if cell.flag %} out{% endif %}">{{ cell.value }}</span>
+      <span class="u">{{ row.unit or "" }}</span>
+      {% if cell.flag %}<span class="pill">{{ flag_word(cell.flag) }}</span>{% else %}<span class="pill ok">In range</span>{% endif %}
+      <span class="ctx">{{ when(li) }}{% if cell.ref_range %} · range <span class="num">{{ cell.ref_range }}</span>{% endif %}{% set d = change(row, li) %}{% if d %} · <span class="num">{{ d }}</span> since {{ when(prev) }}{% endif %}</span>
+    </div>
+
+{% if not row.text %}
+    <div class="chart">{{ detail_chart(row, fs.columns)|safe }}{{ detail_chart(row, fs.columns, true)|safe }}</div>
+{% set marks = noted(fs.columns) %}
+{% if marks %}
+    <ol class="chart-notes" aria-label="Notes on the draws marked on the chart">
+{% for n, c in marks %}
+      <li><span class="k">{{ n }}</span><a href="/reports/{{ c.report_id }}">{{ c.collected_on|long_date }}</a> {{ c.note }}</li>
+{% endfor %}
+    </ol>
+{% endif %}
+{% endif %}
+
+    <div class="sect-h"><h2>Every reading</h2><span class="meta">{{ readings|length }} of {{ fs.columns|length }} reports</span></div>
+    <div class="tbl-wrap mob-hide">
+      <table class="tbl">
+        <thead><tr><th>Collected</th><th class="n">Value</th><th>Range on that report</th><th>Flag</th><th class="n">Change</th><th>Report</th></tr></thead>
+        <tbody>
+{% for i in readings %}{% set c = row.cells[i] %}
+          <tr>
+            <td class="num">{{ when(i) }}</td>
+            <td class="n{% if c.flag %} out{% endif %}">{{ val(c) }}</td>
+            <td class="num">{{ c.ref_range or "" }}{% if c.printed %}<span class="pn">{{ c.printed.text() }}</span>{% endif %}</td>
+            <td>{% if c.flag %}<span class="flag-word">{{ flag_word(c.flag) }}, {{ c.flag_source }}</span>{% else %}<span class="muted">In range</span>{% endif %}</td>
+            <td class="n muted">{{ change(row, i) or "" }}</td>
+            <td><a href="/reports/{{ c.report_id }}">{{ fs.columns[i].collected_on|long_date }} report</a>{% if fs.columns[i].scanned %}<span class="aside">scanned copy</span>{% endif %}{% if fs.columns[i].by_hand %}<span class="aside">entered by hand</span>{% endif %}</td>
+          </tr>
+{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="rows-m">
+{% for i in readings %}{% set c = row.cells[i] %}
+      <div class="rm">
+        <div class="num">{{ when(i) }}</div>
+        <div class="num{% if c.flag %} out{% endif %}">{{ val(c) }}</div>
+        <div class="s">{{ range_bar(row, c, 90, 12)|safe }}<span>{% if c.flag %}{{ flag_word(c.flag) }}, {{ c.flag_source }}{% else %}In range{% endif %}</span>{% if c.ref_range %}<span class="num">{{ c.ref_range }}</span>{% endif %}{% if c.printed %}<span>{{ c.printed.text() }}</span>{% endif %}{% if fs.columns[i].scanned %}<span>scanned copy</span>{% endif %}{% if fs.columns[i].by_hand %}<span>entered by hand</span>{% endif %}</div>
+      </div>
+{% endfor %}
+    </div>
+{% endblock %}

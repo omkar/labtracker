@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% set what = "draw" if report.by_hand else "report" %}
+{% block title %}Check this {{ what }} · labtracker{% endblock %}
+{% macro value_cell(row) -%}
+{{ row.result.value }}{% if row.flag %}<span class="fl">{{ row.flag }}</span>{% endif %}
+{%- endmacro %}
+{% block content %}
+    <h1 class="ttl">Check this {{ what }} before saving</h1>
+    <div class="meta">Collected {{ report.collected_on|long_date }}{% if report.by_hand %} · entered by hand{% endif %}{% if report.page_count %} · {{ report.page_count }} page{{ "s" if report.page_count != 1 }}{% endif %}{% if others_pending %} · {{ others_pending|length }} more import{{ "s" if others_pending|length != 1 }} to check after this one{% endif %}</div>
+
+    <div class="note-line{% if issue_count or not report.collected_on %} warn{% endif %}">
+      <b>{{ rows|length }} result{{ "s" if rows|length != 1 }}{% if report.by_hand %} in the file{% else %} read{% if report.page_count %} from {{ report.page_count }} page{{ "s" if report.page_count != 1 }}{% endif %}{% endif %}.
+      {% if issue_count %}{{ issue_count }} need{{ "s" if issue_count == 1 }} a look.{% else %}Nothing needs a look.{% endif %}</b>
+{% if report.by_hand %}
+      <span>These came from a results file, not a lab's report, so check each line against where you copied it from. Nothing is filled in that the file doesn't say: a value with no range or lab flag beside it is never flagged.</span>
+{% endif %}
+{% if not report.collected_on %}
+      <span>No collection date was found, so this report can't be placed in time. Check it is a lab report the parser knows.</span>
+{% endif %}
+    </div>
+{% include "_import_notes.html" %}
+
+    <div class="tbl-wrap mob-hide">
+      <table class="tbl">
+        <thead><tr><th>Test</th><th class="n">Value</th><th>Unit</th><th>Range</th><th>Flag</th><th>LOINC</th>{% if not report.by_hand %}<th class="n">Page</th>{% endif %}<th>Check</th></tr></thead>
+        <tbody>
+{% for row in rows %}{% set r = row.result %}
+          <tr{% if row.issues %} class="warn"{% endif %}>
+            <td>{{ r.test }}</td>
+            <td class="n{% if row.flag %} out{% endif %}">{{ value_cell(row) }}</td>
+            <td>{{ r.unit or "" }}</td>
+            <td class="num small">{{ r.ref_range or "" }}</td>
+            <td>{% if row.flag %}<span class="flag-word">{{ flag_word(row.flag) }}</span>{% else %}<span class="muted">In range</span>{% endif %}</td>
+            <td class="num small{% if not r.loinc %} muted{% endif %}">{{ r.loinc or "none" }}</td>
+{% if not report.by_hand %}
+            <td class="n">{{ r.page or "" }}</td>
+{% endif %}
+            <td>{% for i in row.issues %}<span class="pill warn" title="{{ i.detail }}">{{ i.label }}</span> {% else %}<span class="muted">{{ "As written" if report.by_hand else "Read" }}</span>{% endfor %}</td>
+          </tr>
+{% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="rows-m">
+{% for row in rows %}{% set r = row.result %}
+      <div class="rm">
+        <div>{{ r.test }}</div>
+        <div class="num{% if row.flag %} out{% endif %}">{{ value_cell(row) }}</div>
+        <div class="s"><span>{{ r.unit or "" }}{% if r.unit and r.ref_range %} · {% endif %}{% if r.ref_range %}range <span class="num">{{ r.ref_range }}</span>{% endif %}</span>
+          {% for i in row.issues %}<span class="pill warn">{{ i.label }}</span>{% endfor %}</div>
+      </div>
+{% endfor %}
+    </div>
+
+    <div class="actions">
+      <form method="post" action="/import/{{ report.id }}/save"><button class="btn p" type="submit">Save {{ rows|length }} result{{ "s" if rows|length != 1 }}</button></form>
+      <form method="post" action="/import/{{ report.id }}/discard"><button class="btn" type="submit">Discard</button></form>
+    </div>
+{% endblock %}
