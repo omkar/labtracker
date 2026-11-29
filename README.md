@@ -6,9 +6,6 @@ parser reads the reports, and nothing is sent to an AI service.
 
 https://github.com/user-attachments/assets/0432ca28-b562-472f-8d81-6cc71bd2434b
 
-A one-minute walkthrough, recorded from the app running locally with
-made-up results.
-
 ## What it does
 
 - **Every result in one grid.** One row per test, one column per draw,
@@ -31,8 +28,7 @@ made-up results.
 - **Notes on a draw.** One line about what was going on that day shows on
   the report, in the grid and on each trend chart.
 
-[How it works](docs/how-it-works.md) has the detail on each reader, OCR,
-units and storage. There is also a [JSON API](docs/api.md).
+More detail: [How it works](docs/how-it-works.md) · [JSON API](docs/api.md)
 
 ## Run it
 
@@ -52,12 +48,7 @@ uvicorn labtracker.app:app --reload
 Then open http://127.0.0.1:8000 and import a PDF. There is no sign-in yet,
 so run it on your own machine only.
 
-To check a change, run what CI runs: `ruff check .`, `mypy` and `pytest`.
-The storage tests need `TEST_DATABASE_URL` pointing at a throwaway
-database.
-
-To try it with made-up data, load the sample history into an empty
-database and run it read-only:
+To try it with sample data instead:
 
 ```
 export DATABASE_URL=postgresql://localhost/labtracker_demo
@@ -89,8 +80,6 @@ without noticing:
   off fails the build instead of mapping a result to the wrong test.
 - Ruff checks against Python 3.11, the oldest version supported, which
   caught syntax that only runs on 3.12.
-- The privacy test above, so a real report or a name can't be committed by
-  accident.
 
 ## License
 
