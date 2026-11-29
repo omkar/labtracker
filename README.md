@@ -4,13 +4,10 @@ Reads lab report PDFs, keeps every result over time, and flags values
 outside the reference range. It runs on your own machine: a rule-based
 parser reads the reports, and nothing is sent to an AI service.
 
-<p align="center">
-  <a href="docs/media/walkthrough.mp4"><img src="docs/media/walkthrough.webp" width="900" alt="The results grid with one column per lab visit, a test's trend chart, a new report PDF dropped in and saved, then a scanned 2011 report checked against its scan lines and added to the same grid"></a>
-</p>
+https://github.com/user-attachments/assets/0432ca28-b562-472f-8d81-6cc71bd2434b
 
 A one-minute walkthrough, recorded from the app running locally with
 made-up results.
-[Watch the full-quality video](docs/media/walkthrough.mp4).
 
 ## What it does
 
