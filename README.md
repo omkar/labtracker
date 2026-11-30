@@ -6,6 +6,8 @@ parser reads the reports, and nothing is sent to an AI service.
 
 https://github.com/user-attachments/assets/0432ca28-b562-472f-8d81-6cc71bd2434b
 
+Video not showing? [Watch it here](https://cdn.jsdelivr.net/gh/omkar/labtracker@485d980965e42ca3b5d1200949fa7b2ce331af68/docs/media/walkthrough.mp4).
+
 ## What it does
 
 - **Every result in one grid.** One row per test, one column per draw,
