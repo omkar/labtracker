@@ -22,8 +22,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
 WORKDIR /app
-COPY pyproject.toml README.md requirements.txt ./
-COPY src ./src
+# The locked packages the app runs on. They go in before the code, so a
+# change to the code doesn't install them again.
+COPY requirements.txt ./
+RUN pip install -r requirements.txt
 
 
 # Ruff, mypy and pytest with everything the tests need, and git for the
@@ -34,20 +36,23 @@ FROM base AS check
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git \
     && rm -rf /var/lib/apt/lists/*
-# The dev tools, on the same locked versions the app runs on.
-RUN pip install -c requirements.txt ".[dev]" \
-    && pip uninstall -y labtracker \
-    && rm -rf /app/*
+# The dev tools pyproject.toml names, beside the locked packages and held
+# to their versions. Only a change to the dependencies builds this again.
+COPY pyproject.toml ./
+RUN python -c "import tomllib; print(*tomllib.load(open('pyproject.toml', 'rb'))['project']['optional-dependencies']['dev'], sep='\n')" > /tmp/dev.txt \
+    && pip install -c requirements.txt -r /tmp/dev.txt \
+    && rm -rf /app/* /tmp/dev.txt
 
 
 # The app. Last, so a plain build makes this one.
 FROM base AS app
 
-# The locked versions first, then the app itself with nothing else.
-# "pip check" fails the build if pyproject.toml asks for something the
-# lock file doesn't have.
-RUN pip install -r requirements.txt \
-    && pip install --no-deps . \
+# The app itself with nothing else: its packages are already here, at
+# the locked versions. "pip check" fails the build if pyproject.toml
+# asks for something the lock file doesn't have.
+COPY pyproject.toml README.md ./
+COPY src ./src
+RUN pip install --no-deps . \
     && pip check
 
 RUN useradd --create-home --uid 10001 app

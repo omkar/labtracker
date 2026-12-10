@@ -1,5 +1,6 @@
-// labtracker's pipeline: run the checks, build the image once, scan it,
-// and publish it. Later stages deliver that same image.
+// labtracker's pipeline: run the checks and build the image once, side by
+// side, then scan the image and publish it. Later stages deliver that
+// same image.
 //
 // It runs on the Jenkins defined in https://github.com/omkar/ci-platform.
 // The agent has the Docker CLI and nothing else, so every tool runs in a
@@ -49,29 +50,37 @@ pipeline {
             }
         }
 
-        stage('Check') {
-            stages {
-                stage('Prepare') {
-                    steps {
-                        sh 'docker build --target check -t "labtracker-check:$GIT_SHA" .'
-                        // A throwaway Postgres for the storage and page
-                        // tests. Made-up data only. The checks reach it as
-                        // "db": a branch name can make the container's own
-                        // name too long to be a host name.
-                        sh '''
-                            docker network create "$RUN_ID"
-                            docker run -d --name "$RUN_ID-db" --network "$RUN_ID" --network-alias db \
-                                -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=labtracker_test \
-                                postgres:16
-                            for i in $(seq 1 60); do
-                                docker exec "$RUN_ID-db" pg_isready -q -h 127.0.0.1 -U postgres && exit 0
-                                sleep 1
-                            done
-                            echo "Postgres did not start." >&2
-                            exit 1
-                        '''
-                    }
-                }
+        stage('Prepare') {
+            steps {
+                // A throwaway Postgres for the storage and page tests,
+                // kept in memory. Made-up data only. The checks reach it
+                // as "db": a branch name can make the container's own
+                // name too long to be a host name.
+                sh '''
+                    docker network create "$RUN_ID"
+                    docker run -d --name "$RUN_ID-db" --network "$RUN_ID" --network-alias db \
+                        --tmpfs /var/lib/postgresql/data \
+                        -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=labtracker_test \
+                        postgres:16
+                '''
+                // Postgres starts while the check image builds.
+                sh 'docker build --target check -t "labtracker-check:$GIT_SHA" .'
+                sh '''
+                    for i in $(seq 1 300); do
+                        docker exec "$RUN_ID-db" pg_isready -q -h 127.0.0.1 -U postgres && exit 0
+                        sleep 0.2
+                    done
+                    echo "Postgres did not start." >&2
+                    exit 1
+                '''
+            }
+        }
+
+        stage('Check and build') {
+            // The checks and the image build don't wait for each other.
+            // If one fails the rest stop, and nothing below this runs.
+            failFast true
+            parallel {
                 stage('Lint') {
                     steps { check('ruff check .') }
                 }
@@ -81,7 +90,8 @@ pipeline {
                 stage('Tests') {
                     steps {
                         sh 'mkdir -p reports'
-                        check('pytest -q -rs --junitxml=reports/junit.xml --cov --cov-report=term --cov-report=xml:reports/coverage.xml --cov-fail-under=90')
+                        // On every core, a test file at a time.
+                        check('pytest -q -rs -n auto --dist loadfile --junitxml=reports/junit.xml --cov --cov-report=term --cov-report=xml:reports/coverage.xml --cov-fail-under=90')
                     }
                     post {
                         always {
@@ -90,25 +100,16 @@ pipeline {
                         }
                     }
                 }
-            }
-            post {
-                always {
-                    sh '''
-                        docker rm -f "$RUN_ID-db" > /dev/null 2>&1 || true
-                        docker network rm "$RUN_ID" > /dev/null 2>&1 || true
-                    '''
+                stage('Build') {
+                    steps {
+                        // One image per commit, named by the commit. Later
+                        // stages deliver this image and never build another.
+                        sh '''
+                            docker build -t "labtracker:$GIT_SHA" \
+                                --label "org.opencontainers.image.revision=$GIT_SHA" .
+                        '''
+                    }
                 }
-            }
-        }
-
-        stage('Build') {
-            steps {
-                // One image per commit, named by the commit. Later stages
-                // deliver this image and never build another.
-                sh '''
-                    docker build -t "labtracker:$GIT_SHA" \
-                        --label "org.opencontainers.image.revision=$GIT_SHA" .
-                '''
             }
         }
 
@@ -179,6 +180,16 @@ pipeline {
                 }
                 archiveArtifacts artifacts: 'image.txt', fingerprint: true
             }
+        }
+    }
+
+    post {
+        always {
+            // The database and its network go, however the run ended.
+            sh '''
+                docker rm -f "$RUN_ID-db" > /dev/null 2>&1 || true
+                docker network rm "$RUN_ID" > /dev/null 2>&1 || true
+            '''
         }
     }
 }
