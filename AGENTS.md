@@ -36,6 +36,8 @@ code was written with a coding agent, one small PR at a time.
    The storage and page tests need `TEST_DATABASE_URL` pointing at a
    throwaway Postgres, or they are skipped and coverage drops below the
    floor.
+   CI adds `-n auto --dist loadfile` to run the tests on every core,
+   each worker with a database of its own beside the one named.
 4. Commit messages say what changed and why, in plain sentences.
 
 ## Where things are
