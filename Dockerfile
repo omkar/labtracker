@@ -6,7 +6,10 @@
 #   docker build .                  the app, which is what ships
 #   docker build --target check .   the tools a pipeline runs the checks with
 
-FROM python:3.12-slim-bookworm AS base
+# The pipeline passes the Python version it was asked for. A plain build
+# gets this one.
+ARG PYTHON_VERSION=3.12
+FROM python:${PYTHON_VERSION}-slim-bookworm AS base
 
 # Take Debian's security fixes that are newer than the base image, then
 # add Tesseract. Without the upgrade, the image scan fails on packages

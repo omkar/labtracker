@@ -1,57 +1,6 @@
-// Puts staging or production back on an image it ran before.
-//
-// The Jenkins job "labtracker rollback" runs this from main. The job, its
-// two parameters and who may start it are defined in
-// https://github.com/omkar/ci-platform:
-//
-//   ENVIRONMENT  prod or staging
-//   IMAGE        the image to go back to, by digest. Each run of the
-//                main pipeline shows the digest it published.
-//
-// Nothing is built here. The image is one the pipeline already checked,
-// scanned and published, and scripts/deploy.sh starts it and runs the
-// smoke test, exactly as a deploy does.
+// Puts staging or production back on an image it ran before. The Jenkins
+// job "labtracker rollback" runs this from main. The steps are in the
+// shared library, in vars/rollbackPipeline.groovy.
+@Library('ci-platform') _
 
-pipeline {
-    agent { label 'docker' }
-
-    options {
-        skipDefaultCheckout()
-        timeout(time: 10, unit: 'MINUTES')
-        timestamps()
-    }
-
-    stages {
-        stage('Roll back') {
-            steps {
-                script {
-                    // Only labtracker's own images, from this registry,
-                    // and only by digest.
-                    def wanted = "${env.REGISTRY}/labtracker@sha256:"
-                    def image = params.IMAGE ?: ''
-                    if (!image.startsWith(wanted) || !(image.substring(wanted.length()) ==~ /[0-9a-f]{64}/)) {
-                        error "IMAGE must be ${wanted} followed by the 64 characters of a digest."
-                    }
-                    currentBuild.description = "${params.ENVIRONMENT}: ${params.IMAGE}"
-                }
-                checkout scm
-                // The same lock a deploy takes, so the two never overlap.
-                lock("labtracker-${params.ENVIRONMENT}") {
-                    withCredentials([usernamePassword(credentialsId: 'registry-ci',
-                            usernameVariable: 'REGISTRY_USER', passwordVariable: 'REGISTRY_PASSWORD')]) {
-                        // ENVIRONMENT and IMAGE reach the shell as
-                        // variables, never as part of the script.
-                        sh '''
-                            export DOCKER_CONFIG="$WORKSPACE@tmp/docker-config"
-                            mkdir -p "$DOCKER_CONFIG"
-                            trap 'rm -rf "$DOCKER_CONFIG"' EXIT
-                            printf '%s' "$REGISTRY_PASSWORD" \
-                                | docker login --username "$REGISTRY_USER" --password-stdin "$REGISTRY"
-                            scripts/deploy.sh --back-on-failure "$ENVIRONMENT" "$IMAGE"
-                        '''
-                    }
-                }
-            }
-        }
-    }
-}
+rollbackPipeline(image: 'labtracker')

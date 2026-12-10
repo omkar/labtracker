@@ -89,8 +89,10 @@ Jenkins, builds the image, scans the image and the locked dependencies
 for known vulnerabilities, and publishes the image from `main`. It then
 starts staging on that image and runs a smoke test, waits for a person
 to approve, and starts production on the same image. If production does
-not come up healthy it goes back to the image it had. That Jenkins is
-defined as code in [ci-platform](https://github.com/omkar/ci-platform).
+not come up healthy it goes back to the image it had. The `Jenkinsfile`
+is a few lines: the steps are a shared library in
+[ci-platform](https://github.com/omkar/ci-platform), which also defines
+that Jenkins as code.
 
 Some checks are there to catch mistakes an agent can make without
 noticing:

@@ -16,7 +16,8 @@
 # knows the new image never went live.
 #
 # It needs Docker with Compose, and a "docker login" first if the registry
-# asks for one. The pipeline in the Jenkinsfile runs it. So can a person.
+# asks for one. The pipeline runs it, and sets HEALTH_PATH to the health
+# page it was told about. So can a person, and /health is used.
 set -eu
 
 back=no
@@ -71,7 +72,8 @@ start() {
         echo "The app is not running on the image asked for." >&2
         return 1
     fi
-    compose run --rm --no-deps -T app python - http://app:8080 < scripts/smoke_test.py
+    compose run --rm --no-deps -T app python - http://app:8080 "${HEALTH_PATH:-/health}" \
+        < scripts/smoke_test.py
 }
 
 previous=$(running)
