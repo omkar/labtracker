@@ -39,8 +39,8 @@ jobs:
         run: ruff check .
       - name: Type check
         run: mypy
-      - name: Tests, with a coverage floor
-        run: pytest -q -rs --cov --cov-report=term-missing --cov-fail-under=90
+      - name: Tests on every core, with a coverage floor
+        run: pytest -q -rs -n auto --dist loadfile --cov --cov-report=term-missing --cov-fail-under=90
 
   image:
     # Builds the container and starts the staging stack on it, then checks
