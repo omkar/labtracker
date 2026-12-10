@@ -92,7 +92,8 @@ to approve, and starts production on the same image. If production does
 not come up healthy it goes back to the image it had. The `Jenkinsfile`
 is a few lines: the steps are a shared library in
 [ci-platform](https://github.com/omkar/ci-platform), which also defines
-that Jenkins as code.
+that Jenkins as code. [Jenkins next to GitHub
+Actions](docs/jenkins-vs-actions.md) sets the two side by side.
 
 Some checks are there to catch mistakes an agent can make without
 noticing:
