@@ -84,8 +84,12 @@ the agent works under.
 
 CI runs Ruff, mypy and pytest on every push, and fails if coverage drops
 below 90%. It also builds the container image and checks that it starts
-and serves the sample data. Some checks are there to catch mistakes an
-agent can make without noticing:
+and serves the sample data. The `Jenkinsfile` runs the same checks on
+Jenkins and then builds the image. That Jenkins is defined as code in
+[ci-platform](https://github.com/omkar/ci-platform).
+
+Some checks are there to catch mistakes an agent can make without
+noticing:
 
 - The LOINC code map has a check digit test, so a code that is one digit
   off fails the build instead of mapping a result to the wrong test.
