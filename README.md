@@ -86,9 +86,11 @@ CI runs Ruff, mypy and pytest on every push, and fails if coverage drops
 below 90%. It also builds the container image and checks that it starts
 and serves the sample data. The `Jenkinsfile` runs the same checks on
 Jenkins, builds the image, scans the image and the locked dependencies
-for known vulnerabilities, and publishes the image from `main`. That
-Jenkins is defined as code in
-[ci-platform](https://github.com/omkar/ci-platform).
+for known vulnerabilities, and publishes the image from `main`. It then
+starts staging on that image and runs a smoke test, waits for a person
+to approve, and starts production on the same image. If production does
+not come up healthy it goes back to the image it had. That Jenkins is
+defined as code in [ci-platform](https://github.com/omkar/ci-platform).
 
 Some checks are there to catch mistakes an agent can make without
 noticing:
