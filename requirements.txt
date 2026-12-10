@@ -1,0 +1,80 @@
+# Every package the app runs on, at an exact version. The image installs
+# from this file, and the pipeline scans it for known vulnerabilities.
+#
+# Don't edit it by hand. After changing the dependencies in
+# pyproject.toml, or to take newer versions, write it again on Python 3.12:
+#
+#   pip install pip-tools
+#   pip-compile --strip-extras --no-header --no-emit-index-url \
+#       --output-file=requirements.txt pyproject.toml
+#
+annotated-doc==0.0.7
+    # via fastapi
+annotated-types==0.8.0
+    # via pydantic
+anyio==4.16.0
+    # via
+    #   fastapi
+    #   starlette
+cffi==2.1.1
+    # via cryptography
+charset-normalizer==3.5.3
+    # via pdfminer-six
+click==8.5.1
+    # via uvicorn
+cryptography==51.0.1
+    # via pdfminer-six
+defusedxml==0.7.1
+    # via labtracker (pyproject.toml)
+fastapi==0.167.0
+    # via labtracker (pyproject.toml)
+h11==0.16.0
+    # via uvicorn
+idna==3.21
+    # via anyio
+jinja2==3.1.6
+    # via labtracker (pyproject.toml)
+markupsafe==3.0.4
+    # via jinja2
+opentelemetry-api==1.46.1
+    # via fastapi
+pdfminer-six==20260107
+    # via pdfplumber
+pdfplumber==0.11.11
+    # via labtracker (pyproject.toml)
+pillow==13.0.0
+    # via
+    #   labtracker (pyproject.toml)
+    #   pdfplumber
+psycopg==3.3.10
+    # via labtracker (pyproject.toml)
+psycopg-binary==3.3.10
+    # via psycopg
+pycparser==3.12
+    # via cffi
+pydantic==2.14.4
+    # via fastapi
+pydantic-core==2.50.5
+    # via pydantic
+pypdfium2==5.15.2
+    # via pdfplumber
+python-multipart==0.0.34
+    # via labtracker (pyproject.toml)
+starlette==1.10.0
+    # via fastapi
+typing-extensions==4.16.0
+    # via
+    #   anyio
+    #   fastapi
+    #   opentelemetry-api
+    #   psycopg
+    #   pydantic
+    #   pydantic-core
+    #   starlette
+    #   typing-inspection
+typing-inspection==0.4.5
+    # via
+    #   fastapi
+    #   pydantic
+uvicorn==0.56.0
+    # via labtracker (pyproject.toml)
