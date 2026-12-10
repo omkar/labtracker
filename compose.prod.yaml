@@ -1,0 +1,59 @@
+# Production: the app and its own Postgres, on http://localhost:8002.
+# Made-up sample data only, and read-only (LABTRACKER_DEMO=1).
+#
+#   docker compose -f compose.prod.yaml up --build --wait
+#
+# A pipeline sets LABTRACKER_IMAGE to the image it built, by digest, so
+# production runs the image staging already ran and nothing is rebuilt.
+name: labtracker-prod
+
+x-app: &app
+  image: ${LABTRACKER_IMAGE:-labtracker:local}
+  build: .
+  environment:
+    DATABASE_URL: postgresql://labtracker:${POSTGRES_PASSWORD:-labtracker}@db:5432/labtracker
+    LABTRACKER_DEMO: "1"
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: labtracker
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-labtracker}
+      POSTGRES_DB: labtracker
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "labtracker"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Creates the tables and loads the sample reports, then exits. It runs
+  # on every deploy and refuses a database that holds anything else.
+  seed:
+    <<: *app
+    command: python -m labtracker.demo
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    <<: *app
+    ports:
+      - "8002:8080"
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://127.0.0.1:8080/health")
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db:

@@ -51,6 +51,9 @@ code was written with a coding agent, one small PR at a time.
 - `src/labtracker/flowsheet.py`, `charts.py`: the Results screen and its
   server-drawn SVG charts.
 - `src/labtracker/app.py`, `templates/`: FastAPI routes and Jinja pages.
+- `Dockerfile`, `compose.staging.yaml`, `compose.prod.yaml`: the container
+  image, and two stacks that run it with its own Postgres on the made-up
+  sample data (ports 8001 and 8002).
 - `tests/test_privacy.py`: fails if a PDF sits outside `tests/fixtures/`,
   or if a blocklisted word (a name, a date of birth) shows up anywhere
   in the repo.
