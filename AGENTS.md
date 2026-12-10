@@ -54,6 +54,10 @@ code was written with a coding agent, one small PR at a time.
 - `Dockerfile`, `compose.staging.yaml`, `compose.prod.yaml`: the container
   image, and two stacks that run it with its own Postgres on the made-up
   sample data (ports 8001 and 8002).
+- `requirements.txt`: every package the app runs on, at an exact version.
+  The image installs from it and the pipeline scans it. After changing
+  the dependencies in `pyproject.toml`, write it again with the command
+  at the top of the file, or the image build fails.
 - `Jenkinsfile`: the Jenkins pipeline. It runs the same checks as
   `.github/workflows/ci.yml`, in the Dockerfile's `check` image, then
   builds the app image. Keep the two in step when a check changes.
