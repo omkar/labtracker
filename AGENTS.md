@@ -62,7 +62,14 @@ code was written with a coding agent, one small PR at a time.
   at the top of the file, or the image build fails.
 - `Jenkinsfile`: the Jenkins pipeline. It runs the same checks as
   `.github/workflows/ci.yml`, in the Dockerfile's `check` image, then
-  builds the app image. Keep the two in step when a check changes.
+  builds the app image. Keep the two in step when a check changes. On
+  `main` it goes on to deploy the image to staging and, once a person
+  approves, to production.
+- `scripts/deploy.sh`, `scripts/smoke_test.py`: start staging or
+  production on one image, named by its digest, and check that it
+  answers. A failed deploy to production goes back to the image before.
+- `Jenkinsfile.rollback`: the Jenkins job that puts an environment back
+  on an earlier image.
 - `tests/test_privacy.py`: fails if a PDF sits outside `tests/fixtures/`,
   or if a blocklisted word (a name, a date of birth) shows up anywhere
   in the repo.

@@ -50,11 +50,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build the image and start the staging stack
         run: docker compose -f compose.staging.yaml up --build --wait
-      - name: Fetch its pages
+      - name: Smoke test, the one a deploy runs
         run: |
-          curl -sf localhost:8001/health
-          curl -sf localhost:8001/ | grep -q "Results · labtracker"
-          curl -sf localhost:8001/api/v1/reports | grep -q '"status":"saved"'
+          python3 scripts/smoke_test.py http://localhost:8001
           # Demo mode is read-only, so the import page must not exist.
           test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8001/import)" = 404
       - name: Tesseract runs in the container, as a non-root user
