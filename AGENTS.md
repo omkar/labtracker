@@ -54,6 +54,9 @@ code was written with a coding agent, one small PR at a time.
 - `Dockerfile`, `compose.staging.yaml`, `compose.prod.yaml`: the container
   image, and two stacks that run it with its own Postgres on the made-up
   sample data (ports 8001 and 8002).
+- `Jenkinsfile`: the Jenkins pipeline. It runs the same checks as
+  `.github/workflows/ci.yml`, in the Dockerfile's `check` image, then
+  builds the app image. Keep the two in step when a check changes.
 - `tests/test_privacy.py`: fails if a PDF sits outside `tests/fixtures/`,
   or if a blocklisted word (a name, a date of birth) shows up anywhere
   in the repo.
