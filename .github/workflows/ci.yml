@@ -52,7 +52,7 @@ jobs:
         run: docker compose -f compose.staging.yaml up --build --wait
       - name: Smoke test, the one a deploy runs
         run: |
-          python3 scripts/smoke_test.py http://localhost:8001
+          python3 scripts/smoke_test.py http://localhost:8001 /health
           # Demo mode is read-only, so the import page must not exist.
           test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8001/import)" = 404
       - name: Tesseract runs in the container, as a non-root user

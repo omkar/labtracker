@@ -60,11 +60,13 @@ code was written with a coding agent, one small PR at a time.
   The image installs from it and the pipeline scans it. After changing
   the dependencies in `pyproject.toml`, write it again with the command
   at the top of the file, or the image build fails.
-- `Jenkinsfile`: the Jenkins pipeline. It runs the same checks as
-  `.github/workflows/ci.yml`, in the Dockerfile's `check` image, then
-  builds the app image. Keep the two in step when a check changes. On
-  `main` it goes on to deploy the image to staging and, once a person
-  approves, to production.
+- `Jenkinsfile`: the Jenkins pipeline, in a few lines. The steps are in
+  ci-platform's shared library (`vars/pythonServicePipeline.groovy`). It
+  runs the same checks as `.github/workflows/ci.yml`, in the Dockerfile's
+  `check` image, then builds the app image. Keep the two in step when a
+  check changes: a change to the Jenkins side is a pull request to
+  ci-platform. On `main` it goes on to deploy the image to staging and,
+  once a person approves, to production.
 - `scripts/deploy.sh`, `scripts/smoke_test.py`: start staging or
   production on one image, named by its digest, and check that it
   answers. A failed deploy to production goes back to the image before.
