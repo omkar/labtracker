@@ -12,7 +12,7 @@ def check(String command) {
         docker run --rm --network "\$RUN_ID" \\
             --volumes-from "\$(hostname)" --workdir "\$WORKSPACE" \\
             --user "\$(id -u):\$(id -g)" -e HOME=/tmp -e PYTHONPATH=src \\
-            -e TEST_DATABASE_URL="postgresql://postgres:postgres@\$RUN_ID-db:5432/labtracker_test" \\
+            -e TEST_DATABASE_URL="postgresql://postgres:postgres@db:5432/labtracker_test" \\
             "labtracker-check:\$GIT_SHA" ${command}
     """
 }
@@ -47,10 +47,12 @@ pipeline {
                     steps {
                         sh 'docker build --target check -t "labtracker-check:$GIT_SHA" .'
                         // A throwaway Postgres for the storage and page
-                        // tests. Made-up data only.
+                        // tests. Made-up data only. The checks reach it as
+                        // "db": a branch name can make the container's own
+                        // name too long to be a host name.
                         sh '''
                             docker network create "$RUN_ID"
-                            docker run -d --name "$RUN_ID-db" --network "$RUN_ID" \
+                            docker run -d --name "$RUN_ID-db" --network "$RUN_ID" --network-alias db \
                                 -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=labtracker_test \
                                 postgres:16
                             for i in $(seq 1 60); do
