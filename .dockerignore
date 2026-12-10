@@ -1,0 +1,18 @@
+# Keep real reports, local config and build leftovers out of the image.
+private/
+.env
+.env.*
+.git/
+.github/
+.venv/
+venv/
+tests/
+docs/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+build/
+dist/
+*.egg-info/
+*.pdf

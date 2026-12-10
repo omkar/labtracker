@@ -41,3 +41,26 @@ jobs:
         run: mypy
       - name: Tests, with a coverage floor
         run: pytest -q -rs --cov --cov-report=term-missing --cov-fail-under=90
+
+  image:
+    # Builds the container and starts the staging stack on it, then checks
+    # that it serves the sample data. Made-up data only.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image and start the staging stack
+        run: docker compose -f compose.staging.yaml up --build --wait
+      - name: Fetch its pages
+        run: |
+          curl -sf localhost:8001/health
+          curl -sf localhost:8001/ | grep -q "Results · labtracker"
+          curl -sf localhost:8001/api/v1/reports | grep -q '"status":"saved"'
+          # Demo mode is read-only, so the import page must not exist.
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8001/import)" = 404
+      - name: Tesseract runs in the container, as a non-root user
+        run: |
+          docker compose -f compose.staging.yaml exec -T app tesseract --version
+          test "$(docker compose -f compose.staging.yaml exec -T app id -u)" != 0
+      - name: Logs
+        if: always()
+        run: docker compose -f compose.staging.yaml logs

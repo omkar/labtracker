@@ -48,7 +48,17 @@ uvicorn labtracker.app:app --reload
 Then open http://127.0.0.1:8000 and import a PDF. There is no sign-in yet,
 so run it on your own machine only.
 
-To try it with sample data instead:
+To try it with sample data instead, the quickest way is Docker:
+
+```
+docker compose -f compose.staging.yaml up --build --wait
+```
+
+Then open http://localhost:8001. That builds the image, starts the app
+with its own Postgres, loads the made-up history and runs read-only.
+`compose.prod.yaml` is the same stack on port 8002.
+
+Or without Docker:
 
 ```
 export DATABASE_URL=postgresql://localhost/labtracker_demo
@@ -73,8 +83,9 @@ PRs that each come with their tests. [AGENTS.md](AGENTS.md) has the rules
 the agent works under.
 
 CI runs Ruff, mypy and pytest on every push, and fails if coverage drops
-below 90%. Some checks are there to catch mistakes an agent can make
-without noticing:
+below 90%. It also builds the container image and checks that it starts
+and serves the sample data. Some checks are there to catch mistakes an
+agent can make without noticing:
 
 - The LOINC code map has a check digit test, so a code that is one digit
   off fails the build instead of mapping a result to the wrong test.
